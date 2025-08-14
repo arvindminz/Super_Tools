@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImageCompress Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3a8a, #7c3aed);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter', sans-serif;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-btn {
+            background: linear-gradient(90deg, #3b82f6, #ec4899);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .gradient-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        .drag-drop {
+            border: 3px dashed #93c5fd;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4rem;
+            border-radius: 1rem;
+            text-align: center;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .drag-drop.dragover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #3b82f6;
+        }
+        .preview-img {
+            transition: transform 0.3s;
+        }
+        .preview-img:hover {
+            transform: scale(1.1);
+        }
+        .select-gradient {
+            background: linear-gradient(90deg, #4b5563, #6b7280);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            background: linear-gradient(90deg, #3b82f6, #ec4899);
+        }
+        input[type="range"]::-moz-range-thumb {
+            background: linear-gradient(90deg, #3b82f6, #ec4899);
+        }
+    </style>
+</head>
+<body>
+    <div class="container max-w-5xl mx-auto text-white">
+        <h1 class="text-5xl font-extrabold text-center mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-pink-500">
+            ImageCompress Pro
+        </h1>
+        <p class="text-center mb-8 text-lg">Compress up to 10 images with professional quality and customizable settings</p>
+        
+        <div class="mb-8">
+            <div class="drag-drop" id="dragDrop">
+                <svg class="w-12 h-12 mx-auto mb-4 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+                <p class="text-xl font-semibold">Drag & Drop Images Here</p>
+                <p class="text-sm text-gray-300">or click to browse files (max 10 images)</p>
+                <input type="file" id="imageInput" accept="image/*" multiple class="hidden">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div>
+                <label for="quality" class="block text-sm font-medium mb-2">Compression Quality: <span id="qualityValue">80%</span></label>
+                <input type="range" id="quality" min="10" max="100" step="10" value="80" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+            <div>
+                <label for="format" class="block text-sm font-medium mb-2">Output Format</label>
+                <select id="format" class="select-gradient w-full py-2 px-4 rounded-lg text-white border-none focus:ring-2 focus:ring-blue-500">
+                    <option value="auto">Auto (same as input)</option>
+                    <option value="image/jpeg">JPEG</option>
+                    <option value="image/png">PNG</option>
+                    <option value="image/webp">WebP</option>
+                </select>
+            </div>
+            <div>
+                <label for="maxWidth" class="block text-sm font-medium mb-2">Max Width (px): <span id="maxWidthValue">1200</span></label>
+                <input type="range" id="maxWidth" min="100" max="2000" step="100" value="1200" class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+            </div>
+        </div>
+
+        <div class="flex gap-4 mb-8">
+            <button id="compressBtn" class="gradient-btn flex-1 py-3 rounded-lg text-white font-semibold">
+                Compress Images
+            </button>
+            <button id="clearBtn" class="flex-1 py-3 rounded-lg bg-gray-700 text-white font-semibold hover:bg-gray-600">
+                Clear All
+            </button>
+        </div>
+
+        <div id="preview" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 mb-8"></div>
+
+        <div id="downloadSection" class="hidden text-center">
+            <h2 class="text-2xl font-semibold mb-4">Compressed Images</h2>
+            <button id="downloadBtn" class="gradient-btn w-full py-3 rounded-lg text-white font-semibold">
+                Download All as ZIP
+            </button>
+        </div>
+
+        <div id="error" class="text-red-400 text-center hidden mb-4"></div>
+
+        <footer class="text-center text-sm text-gray-300">
+            © 2025 ImageCompress Pro | Professional Bulk Image Compression
+        </footer>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const dragDrop = document.getElementById('dragDrop');
+        const qualityInput = document.getElementById('quality');
+        const qualityValue = document.getElementById('qualityValue');
+        const formatSelect = document.getElementById('format');
+        const maxWidthInput = document.getElementById('maxWidth');
+        const maxWidthValue = document.getElementById('maxWidthValue');
+        const compressBtn = document.getElementById('compressBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const preview = document.getElementById('preview');
+        const downloadSection = document.getElementById('downloadSection');
+        const errorDiv = document.getElementById('error');
+        let compressedImages = [];
+
+        dragDrop.addEventListener('click', () => imageInput.click());
+        dragDrop.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dragDrop.classList.add('dragover');
+        });
+        dragDrop.addEventListener('dragleave', () => {
+            dragDrop.classList.remove('dragover');
+        });
+        dragDrop.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragDrop.classList.remove('dragover');
+            imageInput.files = e.dataTransfer.files;
+            imageInput.dispatchEvent(new Event('change'));
+        });
+
+        qualityInput.addEventListener('input', () => {
+            qualityValue.textContent = `${qualityInput.value}%`;
+        });
+
+        maxWidthInput.addEventListener('input', () => {
+            maxWidthValue.textContent = maxWidthInput.value;
+        });
+
+        imageInput.addEventListener('change', () => {
+            preview.innerHTML = '';
+            compressedImages = [];
+            downloadSection.classList.add('hidden');
+            errorDiv.classList.add('hidden');
+            
+            const files = Array.from(imageInput.files).slice(0, 10);
+            if (files.length > 10) {
+                showError('Please select up to 10 images only.');
+                return;
+            }
+            
+            files.forEach(file => {
+                const container = document.createElement('div');
+                container.className = 'text-center';
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.className = 'preview-img w-full h-40 object-cover rounded-lg';
+                const sizeText = document.createElement('p');
+                sizeText.className = 'text-sm mt-2';
+                sizeText.textContent = `Original: ${(file.size / 1024).toFixed(2)} KB`;
+                container.appendChild(img);
+                container.appendChild(sizeText);
+                preview.appendChild(container);
+            });
+        });
+
+        compressBtn.addEventListener('click', async () => {
+            const files = Array.from(imageInput.files).slice(0, 10);
+            if (files.length === 0) {
+                showError('Please select at least one image.');
+                return;
+            }
+
+            compressedImages = [];
+            preview.innerHTML = '';
+            downloadSection.classList.add('hidden');
+            errorDiv.classList.add('hidden');
+
+            for (const file of files) {
+                try {
+                    const { compressed, size } = await compressImage(
+                        file,
+                        parseFloat(qualityInput.value) / 100,
+                        formatSelect.value,
+                        parseInt(maxWidthInput.value)
+                    );
+                    compressedImages.push({ name: file.name, data: compressed });
+                    
+                    const container = document.createElement('div');
+                    container.className = 'text-center';
+                    const img = document.createElement('img');
+                    img.src = compressed;
+                    img.className = 'preview-img w-full h-40 object-cover rounded-lg';
+                    const sizeText = document.createElement('p');
+                    sizeText.className = 'text-sm mt-2';
+                    sizeText.textContent = `Original: ${(file.size / 1024).toFixed(2)} KB | Compressed: ${(size / 1024).toFixed(2)} KB`;
+                    container.appendChild(img);
+                    container.appendChild(sizeText);
+                    preview.appendChild(container);
+                } catch (error) {
+                    showError('Error compressing image: ' + file.name);
+                }
+            }
+
+            if (compressedImages.length > 0) {
+                downloadSection.classList.remove('hidden');
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            imageInput.value = '';
+            preview.innerHTML = '';
+            compressedImages = [];
+            downloadSection.classList.add('hidden');
+            errorDiv.classList.add('hidden');
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            const zip = new JSZip();
+            compressedImages.forEach(({ name, data }) => {
+                const base64 = data.split(',')[1];
+                zip.file(name.replace(/\.[^/.]+$/, '') + '.' + data.split(';')[0].split('/')[1], base64, { base64: true });
+            });
+
+            zip.generateAsync({ type: 'blob' }).then(blob => {
+                saveAs(blob, 'compressed_images.zip');
+            });
+        });
+
+        async function compressImage(file, quality, format, maxWidth) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.src = URL.createObjectURL(file);
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const aspectRatio = img.width / img.height;
+                    canvas.width = Math.min(img.width, maxWidth);
+                    canvas.height = canvas.width / aspectRatio;
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    const mimeType = format === 'auto' ? file.type : format;
+                    const compressed = canvas.toDataURL(mimeType, quality);
+                    const base64 = compressed.split(',')[1];
+                    const size = Math.round((base64.length * 3) / 4);
+                    URL.revokeObjectURL(img.src);
+                    resolve({ compressed, size });
+                };
+                img.onerror = () => reject(new Error('Failed to load image'));
+            });
+        }
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
